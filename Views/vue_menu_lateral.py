@@ -13,6 +13,7 @@ from Controllers.IndispoController import IndispoController
 from Controllers.AlerteController import AlerteController
 from Services.StatService import StatService
 from Services.Detecteur import Detecteur
+from Services.SimulationService import *
 
 from Views.outils_vue import (val, texte, securise, lire, pct, heures, remplir, paire, remplir_combo,
                         erreur, info, confirmer, Graphique)
@@ -201,11 +202,12 @@ class PageAccueil(Page):
 
         # Graphique 2 : évolution du taux sur 14 jours
         fin = datetime.now()
-        serie = securise(StatService.serie_taux, fin - timedelta(days=14), fin)
+        total = securise(StatService.nb_lits_instant_T,)
+        serie = securise(StatService.serie_occupation, fin - timedelta(days=14), fin)
         if isinstance(serie, list) and serie:
             self.graph2.courbe("Évolution du taux (14 jours)",
                                [s["date_fin"].strftime("%d/%m") for s in serie],
-                               [float(s["taux_journee_lit"]) * 100 for s in serie])
+                               [float(s["nbr_lits_occupes"]/total['TOTAL']) * 100 for s in serie])
         else:
             self.graph2.vide("Évolution du taux (14 jours)",
                              serie if isinstance(serie, str) else "Aucune donnée")

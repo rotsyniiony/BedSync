@@ -84,7 +84,7 @@ class StatService():
                     SUM(EXISTS(
                         SELECT 1 FROM indispo i WHERE i.id_lit = l.id_lit
                         AND i.date_debut <= %s
-                        AND i.date_fin IS NULL OR i.date_fin > %s
+                        AND (i.date_fin IS NULL OR i.date_fin > %s)
                     ))AS INDISPONIBLE
                 FROM lit l              
             """
@@ -187,8 +187,11 @@ class StatService():
 
     
     @classmethod
-    def taux_periode(cls, d1=None, d2=None):
+    def taux_periode(cls, d1=None, d2=None,nb_jours=None):
         #Journees_lits_occupé / Journées_lits_opérationnels
+        if(nb_jours != None):
+            d1 = datetime.today()
+            d2 = d1
         journee_lits_occupes = int(StatService.total_heures_occupation(d1, d2) / 24)
         journee_lits_operationnels = int((StatService.nb_lits_instant_T()['TOTAL'] * (d2 - d1).total_seconds() / 3600) - int(StatService.total_heures_indisponibilite(d1, d2)) /24)
         if(journee_lits_operationnels <= 0):

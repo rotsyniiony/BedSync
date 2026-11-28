@@ -71,6 +71,19 @@ class ServiceController():
     def desactiver(cls, id_service):
         ServiceModel.desactiver(id_service)
 
+    @classmethod
+    def update_seuil_indispo(cls, id, seuil):
+        renouveau = ServiceModel(id=id, seuil_indispo=seuil, nom="", cat="", des="", satut="", seui=0)
+        renouveau.update_seuil_indispo()
+
+    @classmethod
+    def update_seuil_occupation(cls, id, seuil):
+        renouveau = ServiceModel(id=id, seuil_indispo=0, nom="", cat="", des="", satut="", seui=seuil)
+        renouveau.update_seuil_occupation()
+
+
+
+
             
 
 

@@ -175,3 +175,32 @@ class ServiceModel():
             ma_connexion.close()
         return (liste != [])
 
+
+    def update_seuil_indispo(self):
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor()
+            req = "UPDATE services SET seuil_indispo = %s WHERE id_service = %s"
+            valeurs = (self.seuil_indispo, self.id_service)
+            curseur.execute(req, valeurs)
+            ma_connexion.commit()
+        except Exception as e:
+            raise ValueError(f"Erreur de modification: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
+
+    def update_seuil_occupation(self):
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor()
+            req = "UPDATE services SET seuil_occupation = %s WHERE id_service = %s"
+            valeurs = (self.seuil_occupation, self.id_service)
+            curseur.execute(req, valeurs)
+            ma_connexion.commit()
+        except Exception as e:
+            raise ValueError(f"Erreur de modification: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
+
