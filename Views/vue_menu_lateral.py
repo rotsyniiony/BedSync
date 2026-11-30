@@ -3,7 +3,7 @@ from datetime import datetime, timedelta
 from PyQt5.QtWidgets import (QApplication, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QSpinBox,
                              QComboBox, QTableWidget, QListWidget, QStackedWidget, QVBoxLayout,
                              QHBoxLayout, QFormLayout, QGroupBox, QDateTimeEdit, QCheckBox, QFileDialog, QMessageBox)
-from PyQt5.QtCore import QDateTime
+from PyQt5.QtCore import QDateTime, Qt
 
 from Controllers.ServiceController import ServiceController
 from Controllers.LitController import LitController
@@ -14,6 +14,7 @@ from Controllers.AlerteController import AlerteController
 from Controllers.MouvementController import *
 from Services.StatService import StatService
 from Services.Detecteur import Detecteur
+from Controllers.SimulationController import *
 from Services.SimulationService import *
 
 from Views.outils_vue import (val, texte, securise, lire, pct, heures, remplir, paire, remplir_combo,
@@ -771,8 +772,36 @@ class PageSimulation(Page):
         form.addRow("Nombre :", self.nombre)
         form.addRow(bouton)
         boite = QGroupBox("Paramètres")
+
+        self.anciennes = []
+        self.id_affiche = None 
+        self.b_precedente = QPushButton("◀")
+        self.b_precedente.clicked.connect(self.precedente)
+        self.b_suivante = QPushButton("▶")
+        self.b_suivante.clicked.connect(self.suivante)
+        self.position = QLabel("")
+        self.position.setAlignment(Qt.AlignCenter)
+        self.position.setStyleSheet("font-weight: bold;")
+        navigation = QHBoxLayout()
+        navigation.addWidget(self.b_precedente)
+        navigation.addWidget(self.position, 1)
+        navigation.addWidget(self.b_suivante)
+        self.detail = QLabel("")
+        self.detail.setWordWrap(True)
+        self.detail.setTextFormat(Qt.RichText)
+        self.detail.setAlignment(Qt.AlignTop | Qt.AlignLeft)
+        self.detail.setMinimumHeight(190)
+        layout3 = QVBoxLayout()
+        layout3.addLayout(navigation)
+        layout3.addWidget(self.detail)
+        boite3 = QGroupBox("Anciennes simulations")
+        boite3.setLayout(layout3)
+        boite3.setFixedWidth(320)
+
+
         boite.setLayout(form)
         boite.setFixedWidth(320)
+
 
         self.table = QTableWidget()
         self.alertes = QLabel("Lance une simulation.")
@@ -783,17 +812,79 @@ class PageSimulation(Page):
         note.setWordWrap(True)
         gauche = QVBoxLayout()
         gauche.addWidget(boite)
+        gauche.addWidget(boite3)
         gauche.addWidget(note)
         gauche.addStretch()
         droite = QVBoxLayout()
         droite.addWidget(self.table)
         droite.addWidget(self.alertes)
+        b_en_sim = QPushButton("Enregistrer la simulation")
+        b_en_sim.clicked.connect(self.enregistrer)
+        droite.addWidget(b_en_sim)
         layout = QHBoxLayout(self)
         layout.addLayout(gauche)
         layout.addLayout(droite)
+        
+    def charger_anciennes(self):
+        simulations = lire(SimulationController.read)
+        self.anciennes = sorted(simulations, key=lambda s: s["id_simulation"])
+        ids = [s["id_simulation"] for s in self.anciennes]
+        if self.id_affiche not in ids:           
+            self.id_affiche = ids[-1] if ids else None   # on montre la plus récente
+        self.afficher_ancienne()
+
+    def afficher_ancienne(self):
+        ids = [s["id_simulation"] for s in self.anciennes]
+        if self.id_affiche is None:
+            self.position.setText("Aucune")
+            self.detail.setText("Aucune simulation enregistrée pour le moment.")
+            self.b_precedente.setEnabled(False)
+            self.b_suivante.setEnabled(False)
+            return
+        i = ids.index(self.id_affiche)
+        s = self.anciennes[i]
+        self.position.setText(f"N° {s['id_simulation']}  ({i + 1} / {len(ids)})")
+        self.b_precedente.setEnabled(i > 0)
+        self.b_suivante.setEnabled(i < len(ids) - 1)
+
+        scenarios = {"A": "A - Plus d'admissions", "B": "B - Lits indisponibles",
+                     "C": "C - Réouverture de lits"}
+        taux = lambda t: "Non calculable" if t is None else f"{float(t):.1f} %"
+        self.detail.setText(
+            f"<b>{s['nom']}</b><br>"
+            f"Scénario : {scenarios.get(s['scenario'], s['scenario'])}<br>"
+            f"Service : {s['nom_service'] or 'Tous les services'}<br>"
+            f"Nombre : {s['nombre']} &nbsp;|&nbsp; Période : {s['periode']} jours<br>"
+            f"Capacité : {s['capacite_avant']} → {s['capacite_apres']} lits<br>"
+            f"Taux : {taux(s['taux_avant'])} → {taux(s['taux_apres'])}<br>"
+            f"Alertes : {s['alertes'] or 'Aucune'}<br>"
+            f"<span style='color:#6b7790'>Enregistrée le {texte(s['date_creation'])}</span>")
+
+    def precedente(self):
+        ids = [s["id_simulation"] for s in self.anciennes]
+        if self.id_affiche in ids and ids.index(self.id_affiche) > 0:
+            self.id_affiche = ids[ids.index(self.id_affiche) - 1]
+            self.afficher_ancienne()
+
+    def suivante(self):
+        ids = [s["id_simulation"] for s in self.anciennes]
+        if self.id_affiche in ids and ids.index(self.id_affiche) < len(ids) - 1:
+            self.id_affiche = ids[ids.index(self.id_affiche) + 1]
+            self.afficher_ancienne()
+
+    def enregistrer(self):
+        try:
+            r = SimulationService.simuler(self.scenario.currentData(), self.service.currentData(),
+                self.nombre.value())
+        except Exception as e:
+            erreur(self, e)
+            return
+        self.executer(lambda: SimulationController.enregistrer(f"SIMULATION {datetime.today()}", r, self.scenario.currentData(), self.service.currentData(), self.nombre.value()), "Simulation enregistrée")
+
 
     def actualiser(self):
         remplir_combo(self.service, paires_services(), premier="Tous les services")
+        self.charger_anciennes()
 
     def simuler(self):
         try:
