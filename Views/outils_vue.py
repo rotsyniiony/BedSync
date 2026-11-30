@@ -2,6 +2,7 @@ from datetime import datetime
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem, QMessageBox
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from matplotlib.ticker import MaxNLocator
 
 
 def val(d, *cles, defaut=""):
@@ -150,4 +151,22 @@ class Graphique(QWidget):
         ax.set_title(titre, fontsize=10)
         ax.set_xticks([])
         ax.set_yticks([])
+        self.canvas.draw()
+
+    def deux_courbes(self, titre, x, y1, y2, nom1, nom2):
+        """Deux courbes sur le même graphique (ex. admissions et sorties par jour)."""
+        self.figure.clear()
+        ax = self.figure.add_subplot(111)
+        positions = list(range(len(x)))
+        ax.plot(positions, y1, marker="o", color="#2e86de", label=nom1)
+        ax.plot(positions, y2, marker="s", color="#e63946", label=nom2)
+        pas = max(1, len(x) // 10)                       # on n'affiche pas toutes les dates
+        ax.set_xticks(positions[::pas])
+        ax.set_xticklabels(x[::pas], rotation=45, fontsize=7)
+        ax.yaxis.set_major_locator(MaxNLocator(integer=True))
+        ax.set_ylim(bottom=0)
+        ax.set_ylabel("Nombre")
+        ax.set_title(titre, fontsize=10)
+        ax.legend(fontsize=8)
+        self.figure.tight_layout()
         self.canvas.draw()

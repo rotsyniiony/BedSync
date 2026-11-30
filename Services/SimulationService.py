@@ -46,6 +46,8 @@ class SimulationService:
             ("Taux d'occupation (%)", affiche(t0), affiche(t1),
              "-" if t0 is None or t1 is None else round(t1 - t0, 1)),
         ]
+        
+
 
         alertes = []
         if t1 is None:

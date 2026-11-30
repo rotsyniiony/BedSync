@@ -5,10 +5,12 @@ from Models.SejourModel import *
 from Models.MouvementModel import *
 from Models.IndispoModel import *
 from datetime import *
-"""from reportlab.lib.pagesizes import A4
+
+from reportlab.lib.pagesizes import A4
 from reportlab.lib import colors
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
-from reportlab.lib.styles import getSampleStyleSheet"""
+from reportlab.lib.styles import getSampleStyleSheet
+
 import csv
 
 #calculs et detecteurs
@@ -593,7 +595,7 @@ class StatService():
             writer.writeheader()
             writer.writerow(tableau)
 
-    """@classmethod
+    @classmethod
     def export_pdf(cls, tableau, chemin):
         data = [list(tableau.keys()), list(tableau.values())]
         table = Table(data)
@@ -605,7 +607,51 @@ class StatService():
         ]))
         styles = getSampleStyleSheet()
         doc = SimpleDocTemplate(chemin, pagesize=A4)
-        doc.build([Paragraph("Statistiques", styles["Title"]), Spacer(1, 12), table])"""
+        doc.build([Paragraph("Statistiques", styles["Title"]), Spacer(1, 12), table])
+
+
+    #A REVOIR
+    @classmethod
+    def serie_mouvements(cls, d1, d2, id_service=None):
+        liste = []
+        ma_connexion = None
+        curseur = None
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor(dictionary=True, buffered=True)
+            req = """
+                WITH RECURSIVE jours AS (
+                    SELECT DATE(%s) AS jour
+                    UNION ALL
+                    SELECT jour + INTERVAL 1 DAY FROM jours WHERE jour + INTERVAL 1 DAY <= DATE(%s)
+                )
+                SELECT j.jour,
+                       COALESCE(SUM(m.type_mouvement = %s), 0) AS admissions,
+                       COALESCE(SUM(m.type_mouvement = %s), 0) AS sorties
+                FROM jours j
+                LEFT JOIN (
+                    SELECT mm.type_mouvement, mm.date_mouvement
+                    FROM mouvement mm
+                    JOIN lit l ON l.id_lit = mm.id_lit
+                    WHERE mm.type_mouvement IN (%s, %s)
+                      AND (%s IS NULL OR l.id_service = %s)
+                ) m ON DATE(m.date_mouvement) = j.jour
+                GROUP BY j.jour
+                ORDER BY j.jour
+            """
+            valeurs = (d1, d2, "ADMISSION", "SORTIE", "ADMISSION", "SORTIE", id_service, id_service)
+            curseur.execute(req, valeurs)
+            liste = curseur.fetchall()
+            ma_connexion.commit()
+        except Exception as e:
+            raise ValueError(f"Erreur de calcul de l'évolution des admissions et sorties: {e}")
+        finally:
+            if curseur:
+                curseur.close()
+            if ma_connexion:
+                ma_connexion.close()
+        return [{"jour": x["jour"], "admissions": int(x["admissions"]), "sorties": int(x["sorties"])}
+                for x in liste]
 
     
 

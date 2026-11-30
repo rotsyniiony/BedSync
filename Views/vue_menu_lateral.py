@@ -42,7 +42,6 @@ QGroupBox { background: white; border: 1px solid #dde3ee; border-radius: 10px; m
 QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 4px; }
 """
 
-
 def lire_services():
     return lire(ServiceController.read)
 
@@ -169,12 +168,14 @@ class PageAccueil(Page):
             rangee.addWidget(carte)
         self.graph1 = Graphique()
         self.graph2 = Graphique()
+        self.graph3 = Graphique()
         graphiques = QHBoxLayout()
         graphiques.addWidget(self.graph1)
         graphiques.addWidget(self.graph2)
         layout = QVBoxLayout(self)
         layout.addLayout(rangee)
         layout.addLayout(graphiques)
+        layout.addWidget(self.graph3)
 
     def actualiser(self):
         etats = compter_lits()
@@ -210,6 +211,13 @@ class PageAccueil(Page):
         else:
             self.graph2.vide("Évolution du taux (14 jours)",
                              serie if isinstance(serie, str) else "Aucune donnée")
+            
+        #Graphique 3: évolution du nombre d'admissions t de sorties en 14 jours
+        serie3 = securise(StatService.serie_mouvements, fin - timedelta(days=14), fin)
+        if isinstance(serie3, list) and serie3:
+            self.graph3.deux_courbes("Évolution des admissions et sorties(14jours)", [s['jour'].strftime("%d/%m") for s in serie3], [s['admissions'] for s in serie3], [s['sorties'] for s in serie3], "Admissions", "Sortie")
+        else:
+            self.graph3.vide("Évolution des admissions et sorties(14jours)", serie3 if isinstance(serie, str) else "Aucune donnée")
 
 
 
@@ -688,10 +696,10 @@ class PageIndicateurs(Page):
         if not chemin:
             return
         try:
-            """if "pdf" in filtre.lower() or chemin.lower().endswith(".pdf"):
+            if "pdf" in filtre.lower() or chemin.lower().endswith(".pdf"):
                 if not chemin.lower().endswith(".pdf"):
                     chemin += ".pdf"
-                StatService.exporter_pdf(self.tab, chemin)"""
+                StatService.export_pdf(self.tab, chemin)
             
             if not chemin.lower().endswith(".csv"):
                 chemin += ".csv"
