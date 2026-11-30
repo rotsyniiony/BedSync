@@ -5,6 +5,11 @@ from Models.SejourModel import *
 from Models.MouvementModel import *
 from Models.IndispoModel import *
 from datetime import *
+"""from reportlab.lib.pagesizes import A4
+from reportlab.lib import colors
+from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer
+from reportlab.lib.styles import getSampleStyleSheet"""
+import csv
 
 #calculs et detecteurs
 class StatService():
@@ -563,6 +568,44 @@ class StatService():
             curseur.close()
             ma_connexion.close()
         return periodes
+
+    @classmethod
+    def tableau_stat(cls, d1=None, d2=None, id_service=None):
+        tableau = {}
+        tableau['titre'] = f"Tableau statistique entre {d1} et {d2}"
+        tableau['lits disponibles'] = StatService.nb_lits_instant_T()['TOTAL'] - StatService.nb_lits_instant_T()['INDISPONIBLE']
+        tableau['lits_occupes'] = StatService.nb_lits_instant_T()['OCCUPE']
+        tableau['lits_indispo'] = StatService.nombre_lits_indispo(d1, d2)
+        tableau['taux_occupation'] = StatService.taux_instantanee()
+        tableau['taux_periode'] = StatService.taux_periode(d1 ,d2)
+        tableau['duree_sejour'] = StatService.duree_moyenne_sejour()
+        tableau['admissions'] = StatService.nombre_admission(d1, d2)
+        tableau['transfert'] = StatService.nombre_transfert(d1, d2)
+        tableau['sorties'] = StatService.nombre_sortie(d1, d2)
+        tableau['heures_indispo'] = StatService.total_heures_indisponibilite(d1, d2)
+        tableau['service_taux'] = StatService.service_seuil_eleve()['nom_service']
+        return tableau
+
+    @classmethod
+    def export_csv(cls, tableau, chemin):
+        with open("stats.csv", "w", newline="", encoding="utf-8-sig") as f:
+            writer = csv.DictWriter(f, fieldnames=tableau.keys(), delimiter=";")
+            writer.writeheader()
+            writer.writerow(tableau)
+
+    """@classmethod
+    def export_pdf(cls, tableau, chemin):
+        data = [list(tableau.keys()), list(tableau.values())]
+        table = Table(data)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#2c3e50")),
+            ("TEXTCOLOR", (0, 0), (-1, 0), colors.white),
+            ("GRID", (0, 0), (-1, -1), 0.5, colors.grey),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+        ]))
+        styles = getSampleStyleSheet()
+        doc = SimpleDocTemplate(chemin, pagesize=A4)
+        doc.build([Paragraph("Statistiques", styles["Title"]), Spacer(1, 12), table])"""
 
     
 

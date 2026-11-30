@@ -124,16 +124,50 @@ class MouvementModel():
             ma_connexion.close()
         return liste
 
+    @classmethod
+    def read_by_type(cls, type):
+        liste = []
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor(dictionary=True, buffered=True)
+            req = "SELECT * FROM Mouvement WHERE type_mouvement = %s"
+            valeur = (type,)
+            curseur.execute(req, valeur)
+            liste = curseur.fetchall()
+        except Exception as e:
+            print(f"Erreur de lecture des mouvements: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
+        return liste
+
+    @classmethod
+    def read_by_lit(cls, code):
+        liste = []
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor(dictionary=True, buffered=True)
+            req = "SELECT * FROM Mouvement m JOIN lit l ON m.id_lit = l.id_lit WHERE l.code_lit = %s"
+            valeur = (code,)
+            curseur.execute(req, valeur)
+            liste = curseur.fetchall()
+        except Exception as e:
+            raise ValueError(f"Erreur de lecture des mouvements: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
+        return liste
+
     def read_all(self):
         liste = []
         try:
             ma_connexion = Connexion_base.get_connexion()
-            curseur = ma_connexion.cursor()
+            curseur = ma_connexion.cursor(buffered=True, dictionary=True)
             req = "SELECT * FROM Mouvement"
             curseur.execute(req)
             liste = curseur.fetchall()
         except Exception as e:
-            print(f"Erreur de lecture des mouvements: {e}")
+            raise ValueError(f"Erreur de lecture des mouvements: {e}")
         finally:
             curseur.close()
             ma_connexion.close()
@@ -155,6 +189,7 @@ class MouvementModel():
             curseur.close()
             ma_connexion.close()
         return liste
+
 
     
     def update(self):

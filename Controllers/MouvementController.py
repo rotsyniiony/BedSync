@@ -30,6 +30,15 @@ class MouvementController():
         return patient.read_all()
     read = classmethod(read)
 
+    def read_by_lit(cls, lit):
+        return MouvementModel.read_by_lit(lit)
+    read_by_lit = classmethod(read_by_lit)
+
+    def read_by_type(cls, type):
+        return MouvementModel.read_by_type(type)
+    read_by_type = classmethod(read_by_type)
+
+
     def update(cls,id_mouvement , id_sejour, id_lit, type_mouvement, date_mouvement):
         if not id_sejour or not type_mouvement:
             raise ValueError("Remplir tous les champs")

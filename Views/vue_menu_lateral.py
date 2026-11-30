@@ -2,7 +2,7 @@ import sys
 from datetime import datetime, timedelta
 from PyQt5.QtWidgets import (QApplication, QWidget, QFrame, QLabel, QPushButton, QLineEdit, QSpinBox,
                              QComboBox, QTableWidget, QListWidget, QStackedWidget, QVBoxLayout,
-                             QHBoxLayout, QFormLayout, QGroupBox, QDateTimeEdit, QCheckBox)
+                             QHBoxLayout, QFormLayout, QGroupBox, QDateTimeEdit, QCheckBox, QFileDialog, QMessageBox)
 from PyQt5.QtCore import QDateTime
 
 from Controllers.ServiceController import ServiceController
@@ -11,6 +11,7 @@ from Controllers.PatientController import PatientController
 from Controllers.SejourController import SejourController
 from Controllers.IndispoController import IndispoController
 from Controllers.AlerteController import AlerteController
+from Controllers.MouvementController import *
 from Services.StatService import StatService
 from Services.Detecteur import Detecteur
 from Services.SimulationService import *
@@ -148,9 +149,7 @@ class Page(QWidget):
         return True
 
 
-# ======================================================================
-# Tableau de bord
-# ======================================================================
+
 class PageAccueil(Page):
     titre = "Tableau de bord"
 
@@ -213,9 +212,7 @@ class PageAccueil(Page):
                              serie if isinstance(serie, str) else "Aucune donnée")
 
 
-# ======================================================================
-# Services
-# ======================================================================
+
 class PageServices(Page):
     titre = "Services"
 
@@ -244,11 +241,33 @@ class PageServices(Page):
         form.addRow("Seuil (%) :", self.seuil)
         form.addRow("Statut :", self.statut)
         form.addRow(b_creer)
+
         boite = QGroupBox("Nouveau service")
+        boite1 = QGroupBox("Configuration seuil")
+
+        self.so_u = QSpinBox()
+        self.so_u.setRange(1, 100)
+        self.so_u.setValue(85)
+
+        self.si_u = QSpinBox()
+        self.si_u.setRange(1, 100)
+        self.si_u.setValue(85)
+
+        form_update1 = QFormLayout()
+        form_update1.addRow("Seuil d'occupation: ", self.so_u)
+        form_update1.addRow("Seuil d'indisponibilité: ", self.si_u)
+        b_update1 = QPushButton("Modifier le seuil")
+        b_update1.clicked.connect(self.modifier_seuil)
+        form_update1.addRow(b_update1)
+
+
+        
+        boite1.setLayout(form_update1)
         boite.setLayout(form)
         boite.setFixedWidth(300)
         droite = QVBoxLayout()
         droite.addWidget(boite)
+        droite.addWidget(boite1)
         droite.addWidget(b_desactiver)
         droite.addStretch()
         layout = QHBoxLayout(self)
@@ -257,9 +276,10 @@ class PageServices(Page):
 
     def actualiser(self):
         self.services = ServiceController.read()
-        remplir(self.table, ["ID", "Nom", "Catégorie", "Description", "Seuil", "Statut"],
+        remplir(self.table, ["ID", "Nom", "Catégorie", "Description", "Seuil Occupation", "Seuil Indisponibilité", "Statut"],
                 [[val(s, "id_service"), val(s, "nom_service"), val(s, "categorie_service"),
                   val(s, "desc_service"), val(s, "seuil_occupation"),
+                  val(s, "seuil_indispo"),
                   val(s, "statut")] for s in self.services])
 
     def creer(self):
@@ -269,6 +289,24 @@ class PageServices(Page):
         if ok:
             for champ in (self.nom, self.categorie, self.description):
                 champ.clear()
+
+    def modifier_seuil(self):
+        ligne = self.table.currentRow()
+        if ligne < 0:
+            erreur(self, "Sélectionne d'abord un service.")
+            return
+        service = self.services[ligne]
+        if(self.si_u != None):
+            ok = self.executer(lambda: ServiceController.update_seuil_indispo(id=val(service, "id_service"),seuil=self.si_u.value()))
+
+            if ok:
+                self.si_u.clear()
+
+        if(self.so_u != None):
+            ok = self.executer(lambda: ServiceController.update_seuil_occupation(id=val(service, "id_service"),seuil=self.so_u.value()))
+        
+            if ok:
+                self.so_u.clear()
 
     def desactiver(self):
         ligne = self.table.currentRow()
@@ -574,21 +612,26 @@ class PageIndicateurs(Page):
         b_calculer = QPushButton("Calculer")
         b_calculer.clicked.connect(self.actualiser)
         self.table = QTableWidget()
+        self.tab = []
 
         filtres = QHBoxLayout()
         for texte_label, widget in (("Service :", self.service), ("Du :", self.debut), ("Au :", self.fin)):
             filtres.addWidget(QLabel(texte_label))
             filtres.addWidget(widget, 1)
+        b_exp = QPushButton("Exporter")
+        b_exp.clicked.connect(self.exporter)
         filtres.addWidget(b_calculer)
         layout = QVBoxLayout(self)
         layout.addLayout(filtres)
         layout.addWidget(self.table)
+        layout.addWidget(b_exp)
 
     def actualiser(self):
         remplir_combo(self.service, paires_services(), premier="Tous les services")
         id_service = self.service.currentData()
         d1 = self.debut.dateTime().toPyDateTime()
         d2 = self.fin.dateTime().toPyDateTime()
+        self.tab = StatService.tableau_stat(d1, d2, id_service)
         if d2 <= d1:
             erreur(self, "La date de fin doit être postérieure à la date de début.")
             return
@@ -612,14 +655,14 @@ class PageIndicateurs(Page):
         lignes.append(("Taux d'occupation sur la période (établissement)",
                        taux_p if isinstance(taux_p, str) else pct(float(taux_p) * 100)))
         lignes.append(("Durée moyenne des séjours terminés",
-                       heures(securise(StatService.duree_moyenne_sejour))))
+        heures(securise(StatService.duree_moyenne_sejour))))
         lignes.append(("Admissions sur la période", securise(StatService.nombre_admission, d1, d2, id_service)))
         lignes.append(("Sorties sur la période", securise(StatService.nombre_sortie, d1, d2, id_service)))
         lignes.append(("Transferts sur la période", securise(StatService.nombre_transfert, d1, d2, id_service)))
         lignes.append(("Lits indisponibles sur la période",
-                       securise(StatService.nombre_lits_indispo, d1, d2, id_service)))
+        securise(StatService.nombre_lits_indispo, d1, d2, id_service)))
         lignes.append(("Heures d'indisponibilité",
-                       heures(securise(StatService.nbr_heures_indispo, d1, d2, id_service))))
+        heures(securise(StatService.nbr_heures_indispo, d1, d2, id_service))))
 
         plus_eleve = securise(StatService.service_seuil_eleve)
         if isinstance(plus_eleve, dict):
@@ -637,10 +680,28 @@ class PageIndicateurs(Page):
         lignes.append(("Dépassement des seuils", p))
         remplir(self.table, ["Indicateur", "Valeur"], lignes)
 
+    def exporter(self):
+        chemin, filtre = QFileDialog.getSaveFileName(
+            self, "Enregistrer les statistiques", "stats",
+            "Fichier CSV (*.csv);;Fichier PDF (*.pdf)"
+        )
+        if not chemin:
+            return
+        try:
+            """if "pdf" in filtre.lower() or chemin.lower().endswith(".pdf"):
+                if not chemin.lower().endswith(".pdf"):
+                    chemin += ".pdf"
+                StatService.exporter_pdf(self.tab, chemin)"""
+            
+            if not chemin.lower().endswith(".csv"):
+                chemin += ".csv"
+            StatService.export_csv(self.tab, chemin)
+            QMessageBox.information(self, "Succès", f"Fichier enregistré :\n{chemin}")
+        except Exception as e:
+            QMessageBox.critical(self, "Erreur", str(e))
 
-# ======================================================================
-# Alertes
-# ======================================================================
+
+
 class PageAlertes(Page):
     titre = "Alertes"
 
@@ -680,9 +741,7 @@ class PageAlertes(Page):
         self.fenetre.apres_operation()
 
 
-# ======================================================================
-# Simulation
-# ======================================================================
+
 class PageSimulation(Page):
     titre = "Simulation"
 
@@ -739,9 +798,48 @@ class PageSimulation(Page):
         self.alertes.setText("\n".join(r["alertes"]) if r["alertes"] else "Aucune alerte simulée.")
 
 
-# ======================================================================
-# Fenêtre principale
-# ======================================================================
+class Historique(Page):
+    titre = "Historique des séjours"
+    def __init__(self, fenetre):
+        super().__init__(fenetre)
+        self.historique = []
+        self.table = QTableWidget()
+        self.filtre_type = QComboBox()
+        self.filtre_type.addItem("Tous les mouvements", None)
+        for type in ("ADMISSION", "TRANSFERT", "SORTIE"):
+            self.filtre_type.addItem(type, type)
+        self.recherche = QLineEdit()
+        self.recherche.setPlaceholderText("Entrez le code du lit puis Entrée...")
+        self.filtre_type.currentIndexChanged.connect(self.actualiser)
+        self.recherche.returnPressed.connect(self.actualiser)
+        filtres = QHBoxLayout()
+        for w in (self.filtre_type, self.recherche):
+            filtres.addWidget(w)
+
+        layout = QVBoxLayout(self)
+        layout.addLayout(filtres)
+        layout.addWidget(self.table)
+
+    def actualiser(self):
+        type = self.filtre_type.currentData()
+        self.historique = self.charger_historique(type, self.recherche.text().strip())
+        remplir(self.table, ["ID", "Lit", "Sejour", "Type", "date_debut", "date_fin"], 
+        [[val(i, "id_mouvement"), val(i, "id_lit"), val(i, "id_sejour"),
+          val(i, "type_mouvement"),
+            val(i, "date_mouvement"), val(i, "date_fin_mouvement")] for i in self.historique])
+
+    def charger_historique(self, type, lit):
+        if(lit):
+            list = lire(MouvementController.read_by_lit, lit)
+        elif type is not None:
+            list =  lire(MouvementController.read_by_type, type)
+        else:
+            list = lire(MouvementController.read)
+        return list
+
+
+
+
 class Fenetre(QWidget):
     def __init__(self):
         super().__init__()
@@ -750,7 +848,7 @@ class Fenetre(QWidget):
         self.message = ""
 
         self.pages = [PageAccueil(self), PageServices(self), PageLits(self), PageIndispos(self),
-                      PageSejours(self), PageIndicateurs(self), PageAlertes(self), PageSimulation(self)]
+                      PageSejours(self), PageIndicateurs(self), PageAlertes(self), PageSimulation(self), Historique(self)]
         self.menu = QListWidget()
         self.menu.setObjectName("menu")
         self.pile = QStackedWidget()
@@ -825,6 +923,8 @@ class Fenetre(QWidget):
             erreur(self, e)
             return
         self.apres_operation()
+
+
 
 
 if __name__ == "__main__":

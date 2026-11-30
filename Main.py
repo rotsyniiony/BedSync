@@ -23,6 +23,7 @@ if __name__ == "__main__":
     fenetre.show()
     sys.exit(app.exec_())
 
+
 #print(StatService.serie_occupation(datetime.today() , datetime.today() + timedelta(days=3)))
 
 #print(type(StatService.duree_moyenne_sejour()))
