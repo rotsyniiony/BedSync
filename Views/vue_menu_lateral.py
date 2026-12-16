@@ -1023,9 +1023,6 @@ class Fenetre(QWidget):
             return
         self.apres_operation()
 
-
-
-
 if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setStyleSheet(STYLE)

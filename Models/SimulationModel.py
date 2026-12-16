@@ -1,8 +1,7 @@
-from Models.LitModel import *   # comme dans StatService : donne accès à Connexion_base
+from Models.LitModel import *   
 
 
 class SimulationModel:
-    """Accès à la table simulations (extension 4). Même style que tes autres modèles."""
 
     def __init__(self, id_simulation, nom, scenario, id_service, nombre, periode,
                  capacite_avant, capacite_apres, taux_avant, taux_apres, alertes):

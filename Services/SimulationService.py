@@ -2,8 +2,7 @@ from Services.StatService import StatService
 
 
 class SimulationService:
-    """Simulation (phase 7) : lectures et calculs en mémoire uniquement, AUCUNE écriture en base.
-    Scénario A : plus d'admissions / B : lits indisponibles / C : réouverture de lits."""
+    
 
     DUREE_DEFAUT_JOURS = 5.0   # utilisée s'il n'existe aucun séjour terminé (à documenter)
 

@@ -13,4 +13,4 @@ class Connexion_base:
             )
             return Connexion_base.ma_connexion
         except my.Error as m:
-            print(f"Erreur de connexion à la base de données: {m}")
+            raise ValueError(f"Erreur de connexion à la base de données: {m}")

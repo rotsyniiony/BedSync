@@ -2,10 +2,7 @@ from Models.SimulationModel import *
 
 
 class SimulationController:
-    """Extension 4 : sauvegarde et comparaison de simulations.
-    Ne modifie JAMAIS les données réelles (lits, séjours...) : seule la table simulations est écrite."""
-
-    NB_MAX_COMPARAISON = 6   # au-delà, le tableau et le graphique deviennent illisibles
+    NB_MAX_COMPARAISON = 6  
 
     @classmethod
     def enregistrer(cls, nom, resultat, scenario, id_service, nombre, periode=30):
