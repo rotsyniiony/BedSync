@@ -51,11 +51,11 @@ class AlerteModel():
                 SELECT *
                 FROM Alertes
                 WHERE id_service = %s
-                AND type_alerte = %s
+                AND type_alerte LIKE %s
                 AND statut_alerte = %s
                 LIMIT 1
             """
-            valeurs = (id_service, type_alerte, "NON_RESOLUE")
+            valeurs = (id_service, f"%{type_alerte}%", "NON_RESOLUE")
             curseur.execute(req, valeurs)
             alerte = curseur.fetchone()
             ma_connexion.commit()
@@ -65,6 +65,22 @@ class AlerteModel():
             curseur.close()
             ma_connexion.close()
         return alerte
+
+
+    @classmethod
+    def resoudre_tous_types(cls, type_alerte):
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor()
+            req = "UPDATE Alertes SET date_resolution = %s, statut_alerte = %s WHERE type_alerte LIKE %s"
+            valeurs = (datetime.today(),"RESOLUE", f"%{type_alerte}%")
+            curseur.execute(req, valeurs)
+            ma_connexion.commit()
+        except Exception as e:
+            print(f"Erreur de résolution: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
     
     @classmethod
     def read_active(cls):

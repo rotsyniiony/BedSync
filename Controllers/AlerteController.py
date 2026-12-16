@@ -21,8 +21,11 @@ class AlerteController:
 
     @classmethod
     def read_active(cls):
-        alert = AlerteModel(id, 0, "", "", "", 0)
-        return alert.read_active()
+        alert = AlerteModel(0, 0, "", "", "", 0)
+        p = alert.read_active()
+        if(p == []):
+            raise ValueError("Aucune alerte identifiée")
+        return p
         
 
     

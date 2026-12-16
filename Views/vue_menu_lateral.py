@@ -239,7 +239,7 @@ class PageServices(Page):
         self.statut.addItems(["ACTIF", "INACTIF"])
         b_creer = QPushButton("Créer")
         b_creer.clicked.connect(self.creer)
-        b_desactiver = QPushButton("Désactiver la sélection")
+        b_desactiver = QPushButton("Activer/Désactiver la sélection")
         b_desactiver.setObjectName("danger")
         b_desactiver.clicked.connect(self.desactiver)
 
@@ -323,8 +323,14 @@ class PageServices(Page):
             erreur(self, "Sélectionne d'abord un service.")
             return
         service = self.services[ligne]
-        if confirmer(self, f"Désactiver « {val(service, 'nom_service', 'nom')} » ?"):
-            self.executer(lambda: ServiceController.desactiver(val(service, "id_service")))
+        nom = "Désactiver"
+        if(val(service, 'statut') == "INACTIF"):
+            nom = "Activer"
+        if confirmer(self, f"{nom} « {val(service, 'nom_service', 'nom')} » ?"):
+            if(nom == "Désactiver"):
+                self.executer(lambda: ServiceController.desactiver(val(service, "id_service")))
+            else:
+                self.executer(lambda: ServiceController.activer(val(service, "id_service")))
 
 
 
@@ -732,7 +738,9 @@ class PageAlertes(Page):
 
     def actualiser(self):
         services, _, _ = noms_tables()
-        self.alertes = lire(AlerteController.read_active)
+        self.alertes = self.executer(AlerteController.read_active)
+        if(self.alertes == False):
+            return
         remplir(self.table, ["N°", "Date", "Type", "Service", "Description", "Règle", "Statut"],
                 [[val(a, "id_alerte"), val(a, "date_alerte"), val(a, "type_alerte"),
                   services.get(val(a, "id_service"), val(a, "id_service")), val(a, "description"),
@@ -997,7 +1005,7 @@ class Fenetre(QWidget):
             self.pile.currentWidget().actualiser()
             self.statut.setText(self.message)
         except Exception as e:
-            self.statut.setText(f"Erreur d'affichage : {e}")
+            self.statut.setText(f"Message d'erreur: {e}")
 
     def apres_operation(self):
         """Appelée après chaque admission, sortie, transfert ou changement d'indisponibilité."""

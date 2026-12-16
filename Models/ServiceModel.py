@@ -158,6 +158,21 @@ class ServiceModel():
             ma_connexion.close()
 
     @classmethod
+    def activer(cls, id_service):
+        try:
+            ma_connexion = Connexion_base.get_connexion()
+            curseur = ma_connexion.cursor()
+            req = "UPDATE services SET statut = %s WHERE id_service = %s"
+            valeurs = ("ACTIF", id_service)
+            curseur.execute(req, valeurs)
+            ma_connexion.commit()
+        except Exception as e:
+            print(f"Erreur de désactivation: {e}")
+        finally:
+            curseur.close()
+            ma_connexion.close()
+
+    @classmethod
     def is_nom_service_existe(cls, nom):
         liste = []
         try:

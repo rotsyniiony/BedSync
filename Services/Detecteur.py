@@ -96,9 +96,7 @@ class Detecteur():
         finally:
             curseur.close()
             ma_connexion.close()
-            if(liste == []):
-                raise ValueError("Aucun séjour sur un même lit")
-            elif(liste != []):
+            if(liste != []):
                 for x in liste:
                     raise ValueError(f"Les séjours sur un même lit : sur {x['id_lit']} on a {x['sejours']} donc {x['nb_sejours']}")
 
@@ -123,7 +121,7 @@ class Detecteur():
             liste = curseur.fetchall()
             ma_connexion.commit()
         except Exception as e:
-            print(f"Erreur de lecture des lits occupés sans séjours: {e}")
+            raise ValueError(f"Erreur de lecture des lits occupés sans séjours: {e}")
         finally:
             curseur.close()
             ma_connexion.close()
@@ -136,6 +134,7 @@ class Detecteur():
     @classmethod
     def evaluation_alerte(cls):
         #OCCUPATION ELEVEE
+        print("1")
         occupation = StatService.service_et_seuil_occupations()
         for x in occupation:
             diff = x['taux_occupation'] - x['seuil_occupation']
@@ -148,8 +147,9 @@ class Detecteur():
             elif(diff <= 0):
                 if(active != None):
                     AlerteModel.resoudre(active['id_alerte'])
+        
 
-
+        print("2")
         #SATURATION: AUCUN LIT OPERATIONNEL
         liste = StatService.nb_lits_service()
         for x in liste:
@@ -163,7 +163,9 @@ class Detecteur():
             elif(lits_operationnels > 0):
                 if(t != None):
                     AlerteModel.resoudre(t['id_alerte'])
+        
 
+        print("3")
         #INDISPONIBILITE IMPORTANTE
         info = StatService.nb_lits_service()
         for x in info:
@@ -178,6 +180,8 @@ class Detecteur():
                 if(t != None):
                     AlerteModel.resoudre(t['id_alerte'])
 
+        
+        print("4")
         #INCOHERENCE SEJOUR
         sejours = SejourModel(0, 0, 0, 0 , "", "", "").read_all()
         for x in sejours:
@@ -190,12 +194,13 @@ class Detecteur():
                 if(t != None):
                     AlerteModel.resoudre(t['id_alerte'])
 
+        
+        print("5")
         #CONFLIT D'AFFECTATION
         conflit = Detecteur.sejours_meme_lit()
         if(conflit == None):
-            t = AlerteModel.alerte_active(x['id_service'], f"CONFLIT D'AFFECTATION: ")#A REVOIR
-            if(t != None):
-                AlerteModel.resoudre(t['id_alerte'])
+            AlerteModel.resoudre_tous_types(f"CONFLIT D'AFFECTATION: ")
+            return
         for x in conflit:
             tx = AlerteModel.alerte_active(x['id_service'], f"CONFLIT D'AFFECTATION: {x['id_lit']} ")
             if(tx == None):
