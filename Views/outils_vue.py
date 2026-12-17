@@ -1,5 +1,6 @@
 from datetime import datetime
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem, QMessageBox
+from PyQt5.QtWidgets import QWidget, QVBoxLayout, QTableWidget, QTableWidgetItem, QMessageBox, QLabel
+from PyQt5.QtGui import QColor
 from matplotlib.backends.backend_qt5agg import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
 from matplotlib.ticker import MaxNLocator
@@ -21,6 +22,8 @@ def texte(v):
     if isinstance(v, datetime):
         return v.strftime("%Y-%m-%d %H:%M:%S")
     return str(v)
+
+
 
 
 def securise(fonction, *args):
@@ -70,6 +73,28 @@ def remplir(table, entetes, lignes):
     table.setRowCount(len(lignes))
     for i, ligne in enumerate(lignes):
         for j, valeur in enumerate(ligne):
+            table.setItem(i, j, QTableWidgetItem(texte(valeur)))
+    table.resizeColumnsToContents()
+    table.horizontalHeader().setStretchLastSection(True)
+    table.setEditTriggers(QTableWidget.NoEditTriggers)
+    table.setSelectionBehavior(QTableWidget.SelectRows)
+
+def remplir_rouge(table, entetes, lignes):
+    """Remplit un QTableWidget avec une liste de lignes (listes de valeurs)."""
+    table.setColumnCount(len(entetes))
+    table.setHorizontalHeaderLabels(entetes)
+    table.setRowCount(len(lignes))
+    for i, ligne in enumerate(lignes):
+        b = True
+        if("OCCUPE" in ligne):
+            b = False
+
+        for j, valeur in enumerate(ligne):
+            if(b == False):
+                Tt = QTableWidgetItem(texte(valeur))
+                Tt.setForeground(QColor('red'))
+                table.setItem(i, j, Tt)
+                continue
             table.setItem(i, j, QTableWidgetItem(texte(valeur)))
     table.resizeColumnsToContents()
     table.horizontalHeader().setStretchLastSection(True)

@@ -17,7 +17,7 @@ from Services.Detecteur import Detecteur
 from Controllers.SimulationController import *
 from Services.SimulationService import *
 
-from Views.outils_vue import (val, texte, securise, lire, pct, heures, remplir, paire, remplir_combo,
+from Views.outils_vue import (val, texte, securise, lire, pct, heures, remplir, paire, remplir_combo,remplir_rouge,
                         erreur, info, confirmer, Graphique)
 
 STYLE = """
@@ -398,7 +398,7 @@ class PageLits(Page):
         id_service = self.filtre_service.currentData()
         self.lits = self.charger_lits(id_service, self.filtre_etat.currentData(), self.recherche.text().strip())
         services, _, _ = noms_tables()
-        remplir(self.table, ["ID", "Code", "Service", "État", "Description"],
+        remplir_rouge(self.table, ["ID", "Code", "Service", "État", "Description"],
                 [[val(l, "id_lit"), val(l, "code_lit"), services.get(val(l, "id_service"), val(l, "id_service")),
                   val(l, "etat_lit"), val(l, "desc_lit")] for l in self.lits])
         etats = compter_lits(id_service)

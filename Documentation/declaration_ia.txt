@@ -3,3 +3,4 @@
 -Déboggage de update dans patient
 -Apprentissage de ma_connection.cursor(dictionary=True, buffered=True) retournant un dictionnaire depuis la base de données
 -Avec (dictionary=True, buffered=True) retourner un tableau avec des éléments sélectionnés
+-Génération de l'interface graphique
